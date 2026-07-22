@@ -1,0 +1,38 @@
+name: Dataset validation
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out LexiForge Data
+        uses: actions/checkout@v4
+
+      - name: Check repository structure, UTF-8, and line endings
+        run: ./scripts/check-repository-hygiene.sh
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      # Pin `ref` to the LexiForge release selected for an official dataset
+      # release. The manifest compatibility range remains authoritative.
+      - name: Check out LexiForge tooling
+        uses: actions/checkout@v4
+        with:
+          repository: Ousdal-IT/LexiForge
+          path: lexiforge-tooling
+
+      - name: Install LexiForge from its local checkout
+        run: uv tool install ./lexiforge-tooling
+
+      - name: Validate the dataset repository with LexiForge
+        run: lexiforge validate-repository --data-root "$GITHUB_WORKSPACE/data"
